@@ -7,13 +7,14 @@ import android.content.Context.CLIPBOARD_SERVICE
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 import com.geeklabs.myscanner.R
 import com.geeklabs.myscanner.models.User
 import com.geeklabs.myscanner.utils.AppUtils
 import com.google.gson.Gson
-import kotlinx.android.synthetic.main.item_user.view.*
 
 
 class UserAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -33,9 +34,9 @@ class UserAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     }
 
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        @SuppressLint("SetTextI18n")
+        @SuppressLint("SetTestI18n", "SetTextI18n")
         fun bindItems(user: User, position: Int) = with(itemView) {
-            tvSn.text = "${position + 1}."
+            findViewById<TextView>(R.id.tvSn).text = "${position + 1}."
             var content = ""
             val splits = user.rawData.split(";")
             splits.forEach {
@@ -44,9 +45,9 @@ class UserAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 }
             }
             content = content.removeSuffix(", ")
-            tvData.text = content
-            tvTime.text = AppUtils.dateFormat1(user.createdTime)
-            ivCopy.setOnClickListener {
+            findViewById<TextView>(R.id.tvData).text = content
+            findViewById<TextView>(R.id.tvTime).text = AppUtils.dateFormat1(user.createdTime)
+            findViewById<ImageView>(R.id.ivCopy).setOnClickListener {
                 val userInfo = Gson().toJson(user, User::class.java)
                 val clipboard = context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Info", userInfo)

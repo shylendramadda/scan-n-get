@@ -8,8 +8,12 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.FrameLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.recyclerview.widget.RecyclerView
 import au.com.bytecode.opencsv.CSVWriter
 import com.geeklabs.myscanner.App
 import com.geeklabs.myscanner.R
@@ -22,11 +26,15 @@ import com.geeklabs.myscanner.utils.AlertButtonClickListener
 import com.geeklabs.myscanner.utils.AppUtils
 import com.geeklabs.myscanner.utils.Constants
 import com.geeklabs.myscanner.utils.PermissionUtils
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.zxing.integration.android.IntentIntegrator
 import com.journeyapps.barcodescanner.CaptureActivity
 import io.reactivex.Single
 import io.reactivex.disposables.CompositeDisposable
-import kotlinx.android.synthetic.main.activity_main.*
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException
@@ -41,18 +49,46 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
     private val disposables = CompositeDisposable()
     private var alertDialog: AlertDialog? = null
     private var contents = ""
+    private var adView: AdView? = null
+    private lateinit var adContainerView: FrameLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         (application as App).applicationComponent.inject(this)
+
+        adContainerView = findViewById(R.id.adContainerView)
+        MobileAds.initialize(this) { loadBanner() }
+
         userAdapter = UserAdapter()
-        rcvUsers.adapter = userAdapter
-        fbScanner.setOnClickListener {
+        findViewById<RecyclerView>(R.id.rcvUsers).adapter = userAdapter
+        findViewById<FloatingActionButton>(R.id.fbScanner).setOnClickListener {
             launchBarCodeScanner()
         }
         loadUsers()
         askPermissions()
+    }
+
+    private fun loadBanner() {
+        adView = AdView(this).apply {
+            setAdSize(getAdSize() ?: AdSize.BANNER)
+            adUnitId = "ca-app-pub-1442001515615390/6660590040"
+        }
+        adContainerView.removeAllViews()
+        adContainerView.addView(adView)
+        val adRequest = AdRequest.Builder().build()
+        adView?.loadAd(adRequest)
+    }
+
+    private fun getAdSize(): AdSize? {
+        val adWidthPixels = if (adContainerView.width == 0) {
+            resources.displayMetrics.widthPixels
+        } else {
+            adContainerView.width
+        }
+        val density = resources.displayMetrics.density
+        val adWidth = (adWidthPixels / density).toInt()
+        return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, adWidth)
     }
 
     private fun askPermissions() {
@@ -71,12 +107,12 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
         disposables.add(
             userUseCase.getAll()
                 .applySchedulers()
-                .doOnSubscribe { progressBar.visible = true }
-                .doFinally { progressBar.visible = false }
+                .doOnSubscribe { findViewById<ProgressBar>(R.id.progressBar).visible = true }
+                .doFinally { findViewById<ProgressBar>(R.id.progressBar).visible = false }
                 .subscribe({
                     userAdapter.mList = it
                     userAdapter.notifyItemRangeChanged(0, it.size)
-                    tvNoData.visible = it.isEmpty()
+                    findViewById<TextView>(R.id.tvNoData).visible = it.isEmpty()
                 }, {
                     toast(getString(R.string.something_went_wrong))
                 })
@@ -181,8 +217,8 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
             val csvWrite = CSVWriter(FileWriter(destFile))
             disposables.add(Single.just(Unit)
                 .applySchedulers()
-                .doOnSubscribe { progressBar.visible = true }
-                .doFinally { progressBar.visible = false }
+                .doOnSubscribe { findViewById<ProgressBar>(R.id.progressBar).visible = true }
+                .doFinally { findViewById<ProgressBar>(R.id.progressBar).visible = false }
                 .subscribe({
                     userAdapter.mList.forEach {
                         val arrStr =
@@ -204,81 +240,9 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
         }
     }
 
-    /*private fun copyDb() {
-        val dbSource = getDatabasePath("ScanNGet.db")
-        val rootPath = externalCacheDir
-        val root = File(rootPath?.absolutePath + "/temp/")
-        val dbDestination = File(root, "ScanNGet.db")
-        try {
-            copy(dbSource, dbDestination)
-        } catch (e: IOException) {
-            e.printStackTrace()
-        }
-    }
-
-    @Throws(IOException::class)
-    fun copy(sourceFile: File, destFile: File) {
-        if (sourceFile.absolutePath.equals(
-                destFile.absolutePath,
-                ignoreCase = true
-            )
-        ) return
-        if (!destFile.exists()) {
-            destFile.parentFile?.mkdirs()
-            destFile.createNewFile()
-        }
-        val source: FileChannel? = null
-        val destination: FileChannel? = null
-        var fis: FileInputStream? = null
-        var fos: FileOutputStream? = null
-        try { //	        source = (fis = new FileInputStream(sourceFile)).getChannel();
-//	        destination = (fos = new FileOutputStream(destFile)).getChannel();
-//
-//	        // previous code: destination.transferFrom(source, 0, source.size());
-//	        // to avoid infinite loops, should be:
-//	        long count = 0;
-//	        long size = source.size();
-//	        while((count += destination.transferFrom(source, count, size-count))<size);
-            fis = FileInputStream(sourceFile)
-            fos = FileOutputStream(destFile)
-            val buffer = ByteArray(1024 * 1024) // 1MB
-            var n: Int
-            while (-1 != fis.read(buffer).also { n = it }) {
-                fos.write(buffer, 0, n)
-            }
-        } finally {
-            if (source != null) {
-                try {
-                    source.close()
-                } catch (e: IOException) {
-                }
-            }
-            if (destination != null) {
-                try {
-                    destination.close()
-                } catch (e: IOException) {
-                }
-            }
-            if (fis != null) {
-                try {
-                    fis.close()
-                } catch (e: IOException) {
-                }
-            }
-            if (fos != null) {
-                try {
-                    fos.close()
-                } catch (e: IOException) {
-                }
-            }
-        }
-        startFileShareIntent(destFile.absolutePath)
-    }*/
-
-    private fun startFileShareIntent(filePath: String) { // pass the file path where the actual file is located.
+    private fun startFileShareIntent(filePath: String) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type =
-                "*/*"  // "*/*" will accepts all types of files, if you want specific then change it on your need.
+            type = "*/*"
             flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
             putExtra(
                 Intent.EXTRA_SUBJECT,
@@ -297,7 +261,18 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
         startActivity(shareIntent)
     }
 
+    override fun onPause() {
+        adView?.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        adView?.resume()
+    }
+
     override fun onDestroy() {
+        adView?.destroy()
         super.onDestroy()
         disposables.clear()
     }

@@ -12,4 +12,11 @@
         android:src="@drawable/dwaj"
         tools:ignore="ContentDescription" />
 
+    <FrameLayout
+        android:id="@+id/adContainerView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true" />
+
 </RelativeLayout>
