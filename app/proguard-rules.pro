@@ -5,17 +5,48 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve line numbers and source file names for debugging stack traces
+-keepattributes SourceFile,LineNumberTable
+-keepattributes *Annotation*,Signature,EnclosingMethod
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Dagger 2
+-keep class dagger.* { *; }
+-dontwarn dagger.internal.codegen.**
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Room
+-keepclassmembers class * extends androidx.room.RoomDatabase {
+    *;
+}
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.**
+
+# Gson & Models
+-keepattributes Signature
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class com.geeklabs.myscanner.models.** { *; }
+
+# Retrofit
+-keepattributes *Annotation*
+-keepclassmembers class * {
+    @retrofit2.http.* <methods>;
+}
+
+# RxJava
+-dontwarn rx.**
+-dontwarn io.reactivex.**
+-keep class io.reactivex.** { *; }
+
+# ZXing
+-keep class com.google.zxing.** { *; }
+-keep class com.journeyapps.barcodescanner.** { *; }
+
+# Keep App classes & DI components
+-keep class com.geeklabs.myscanner.App { *; }
+-keep class com.geeklabs.myscanner.di.** { *; }
+-keepclassmembers class com.geeklabs.myscanner.ui.MainActivity {
+    *;
+}
+-keep class com.geeklabs.myscanner.local.** { *; }
+-keep class com.geeklabs.myscanner.usecase.** { *; }
