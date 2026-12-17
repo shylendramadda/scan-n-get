@@ -20,7 +20,7 @@
             android:name=".ui.SplashActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="true"
-            android:theme="@style/Theme.AppCompat.NoActionBar">
+            android:theme="@style/Theme.MyScanner.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

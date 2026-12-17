@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.recyclerview.widget.RecyclerView
 import au.com.bytecode.opencsv.CSVWriter
@@ -52,8 +53,10 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
     private var adView: AdView? = null
     private lateinit var adContainerView: FrameLayout
 
+    @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = ContextCompat.getColor(this, R.color.colorPrimary)
         setContentView(R.layout.activity_main)
         (application as App).applicationComponent.inject(this)
 
@@ -81,12 +84,9 @@ class MainActivity : AppCompatActivity(), AlertButtonClickListener {
     }
 
     private fun getAdSize(): AdSize? {
-        val adWidthPixels = if (adContainerView.width == 0) {
-            resources.displayMetrics.widthPixels
-        } else {
-            adContainerView.width
-        }
-        val density = resources.displayMetrics.density
+        val displayMetrics = resources.displayMetrics
+        val adWidthPixels = displayMetrics.widthPixels
+        val density = displayMetrics.density
         val adWidth = (adWidthPixels / density).toInt()
         return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, adWidth)
     }

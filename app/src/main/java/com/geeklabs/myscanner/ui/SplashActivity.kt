@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.geeklabs.myscanner.R
 import com.geeklabs.myscanner.extensions.launchActivity
 import com.geeklabs.myscanner.extensions.withDelay
@@ -17,8 +18,10 @@ class SplashActivity : AppCompatActivity() {
     private var adView: AdView? = null
     private lateinit var adContainerView: FrameLayout
 
+    @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = ContextCompat.getColor(this, R.color.colorPrimary)
         setContentView(R.layout.activity_splash)
 
         adContainerView = findViewById(R.id.adContainerView)
@@ -44,12 +47,9 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun getAdSize(): AdSize? {
-        val adWidthPixels = if (adContainerView.width == 0) {
-            resources.displayMetrics.widthPixels
-        } else {
-            adContainerView.width
-        }
-        val density = resources.displayMetrics.density
+        val displayMetrics = resources.displayMetrics
+        val adWidthPixels = displayMetrics.widthPixels
+        val density = displayMetrics.density
         val adWidth = (adWidthPixels / density).toInt()
         return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, adWidth)
     }
